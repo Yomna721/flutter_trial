@@ -6,24 +6,16 @@ class AddIngredientsScreen extends StatefulWidget {
   const AddIngredientsScreen({super.key});
 
   @override
-  State<AddIngredientsScreen> createState() =>
-      _AddIngredientsScreenState();
+  State<AddIngredientsScreen> createState() => _AddIngredientsScreenState();
 }
 
-class _AddIngredientsScreenState
-    extends State<AddIngredientsScreen> {
+class _AddIngredientsScreenState extends State<AddIngredientsScreen> {
+  final TextEditingController _controller = TextEditingController();
+  final ApiService apiService = ApiService();
 
-  final TextEditingController _controller =
-  TextEditingController();
+  late Future<List<dynamic>> recentIngredients;
 
-  final ApiService apiService =
-  ApiService();
-
-  late Future<List<dynamic>>
-  recentIngredients;
-
-  final List<String>
-  popularIngredients = [
+  final List<String> popularIngredients = [
     "Milk",
     "Eggs",
     "Bread",
@@ -37,9 +29,7 @@ class _AddIngredientsScreenState
     "Curd",
   ];
 
-  final List<String>
-  selectedIngredients = [];
-
+  final List<String> selectedIngredients = [];
   bool isLoading = false;
 
   @override
@@ -49,18 +39,12 @@ class _AddIngredientsScreenState
   }
 
   void _loadRecent() {
-
     setState(() {
-
-      recentIngredients =
-          apiService
-              .getRecentIngredients();
-
+      recentIngredients = apiService.getRecentIngredients();
     });
   }
 
-  /// ================= ADD =================
-
+  /// ================= UI LOGIC: ADD INGREDIENT =================
   Future<void> _addIngredient() async {
     final text = _controller.text.trim();
 
@@ -72,695 +56,322 @@ class _AddIngredientsScreenState
       });
 
       try {
+
         await apiService.saveRecentIngredient({
           "name": text,
           "imageUrl": "",
         });
 
         if (!mounted) return;
-
         _controller.clear();
-
         _loadRecent();
 
-        /// 🔥 هنا أهم سطر
+
         await _generateRecipes();
 
       } catch (e) {
-        debugPrint("ADD INGREDIENT ERROR: $e");
-
+        debugPrint("UI ERROR (addIngredient): $e");
         if (!mounted) return;
-
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text("Failed to save ingredient"),
-          ),
+          const SnackBar(content: Text("Failed to save ingredient")),
         );
       }
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text("Ingredient already added"),
-        ),
+        const SnackBar(content: Text("Ingredient already added")),
       );
     }
   }
 
-  /// ================= GENERATE =================
+  /// ================= UI LOGIC: DELETE INGREDIENT =================
+  Future<void> _deleteRecentIngredient(dynamic e, String text) async {
+    final id = e is Map ? (e["id"] ?? e["_id"] ?? e["name"] ?? "") : e.toString();
 
-  Future<void>
-  _generateRecipes()
-  async {
+    try {
+      setState(() {
+        selectedIngredients.remove(text);
+      });
 
-    if (
-    selectedIngredients
-        .isEmpty
-    ) {
 
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(
+      await apiService.removeRecentIngredient(id);
 
-        const SnackBar(
-
-          content:
-          Text(
-            "Please add ingredients first",
-          ),
-        ),
+      _loadRecent();
+    } catch (err) {
+      debugPrint("UI ERROR (deleteRecent): $err");
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Failed to delete recent ingredient")),
       );
+    }
+  }
 
+  /// ================= UI LOGIC: GENERATE RECIPES =================
+  Future<void> _generateRecipes() async {
+    if (selectedIngredients.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Please add ingredients first")),
+      );
       return;
     }
 
     setState(() {
-
-      isLoading =
-      true;
-
+      isLoading = true;
     });
 
     try {
+      final currentRecentList = await recentIngredients;
+      final recentNames = currentRecentList.map((e) {
+        return e is Map ? (e["name"] ?? "") : e.toString();
+      }).toList();
 
-      final recipes =
-      await apiService
-          .getRecipesByIngredients(
-        selectedIngredients,
-      );
+      final newToSave = selectedIngredients
+          .where((ing) => !recentNames.contains(ing))
+          .toList();
 
-      if (!mounted)
-        return;
 
-      if (
-      recipes
-          .isEmpty
-      ) {
+      if (newToSave.isNotEmpty) {
+        await Future.wait(newToSave.map((ingredient) {
+          return apiService.saveRecentIngredient({
+            "name": ingredient,
+            "imageUrl": "",
+          }).catchError((err) {
+            debugPrint("Failed to auto-save $ingredient: $err");
+          });
+        }));
+      }
 
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(
+      final recipes = await apiService.getRecipesByIngredients(selectedIngredients);
 
-          const SnackBar(
+      if (!mounted) return;
+      _loadRecent();
 
-            content:
-            Text(
-              "No recipes found",
-            ),
-          ),
+      if (recipes.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("No recipes found")),
         );
-
+        setState(() {
+          isLoading = false;
+        });
         return;
       }
 
       Navigator.push(
-
         context,
-
         MaterialPageRoute(
-
-          builder:
-              (_) =>
-              RecipeListScreen(
-
-                searchQuery:
-
-                selectedIngredients
-                    .join(
-                  ", ",
-                ),
-
-                filters: {
-
-                  "recipes":
-                  recipes,
-
-                },
-              ),
+          builder: (_) => RecipeListScreen(
+            searchQuery: selectedIngredients.join(", "),
+            filters: {
+              "recipes": recipes,
+            },
+          ),
         ),
       );
 
     } catch (e) {
-
-      debugPrint(
-        "GENERATE ERROR: $e",
-      );
-
-      if (!mounted)
-        return;
-
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(
-
-        SnackBar(
-
-          content:
-          Text(
-            e.toString(),
-          ),
-        ),
+      debugPrint("UI ERROR (generateRecipes): $e");
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString())),
       );
     }
 
-    if (!mounted)
-      return;
-
+    if (!mounted) return;
     setState(() {
-
-      isLoading =
-      false;
-
+      isLoading = false;
     });
   }
 
   @override
-  Widget build(
-      BuildContext context,
-      ) {
-
+  Widget build(BuildContext context) {
     return Scaffold(
-
-        backgroundColor:
-        const Color(
-          0xffF8F8F8,
-        ),
-
-        appBar:
-        AppBar(
-
-          backgroundColor:
-          const Color(
-            0xffF8F8F8,
-          ),
-
-          elevation:
-          0,
-
-          title:
-          const Text(
-
-            "Add Ingredients",
-
-            style:
-            TextStyle(
-
-              color:
-              Colors.black,
-
-              fontSize:
-              18,
-
-              fontWeight:
-              FontWeight.w600,
-            ),
+      backgroundColor: const Color(0xffF8F8F8),
+      appBar: AppBar(
+        backgroundColor: const Color(0xffF8F8F8),
+        elevation: 0,
+        title: const Text(
+          "Add Ingredients",
+          style: TextStyle(
+            color: Colors.black,
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
           ),
         ),
-
-        body:
-        Padding(
-
-          padding:
-          const EdgeInsets.all(
-            18,
-          ),
-
-          child:
-          SingleChildScrollView(
-
-            child:
-            Column(
-
-              crossAxisAlignment:
-              CrossAxisAlignment
-                  .start,
-
-              children: [
-
-                Row(
-
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(18),
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                height: 52,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: Colors.grey.shade300,
+                  ),
+                ),
+                child: Row(
                   children: [
-
                     Expanded(
-
-                      child:
-                      Container(
-
-                        height:
-                        52,
-
-                        padding:
-                        const EdgeInsets.symmetric(
-                          horizontal:
-                          14,
+                      child: TextField(
+                        controller: _controller,
+                        decoration: const InputDecoration(
+                          hintText: "Add ingredient",
+                          border: InputBorder.none,
                         ),
+                        onSubmitted: (_) => _addIngredient(),
+                      ),
+                    ),
+                    GestureDetector(
+                      onTap: _addIngredient,
+                      child: const Icon(Icons.add),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 25),
 
-                        decoration:
-                        BoxDecoration(
+              const Text(
+                "RECENT",
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 10),
 
-                          color:
-                          Colors.white,
+              FutureBuilder<List<dynamic>>(
+                future: recentIngredients,
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const Center(
+                      child: CircularProgressIndicator(),
+                    );
+                  }
 
-                          borderRadius:
-                          BorderRadius.circular(
-                            14,
-                          ),
+                  final recent = snapshot.data ?? [];
 
-                          border:
-                          Border.all(
+                  if (recent.isEmpty) {
+                    return const Text(
+                      "No recent ingredients",
+                      style: TextStyle(color: Colors.grey),
+                    );
+                  }
 
-                            color:
-                            Colors
-                                .grey
-                                .shade300,
-                          ),
+                  return Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: recent.map((e) {
+                      final text = e is String ? e : e["name"] ?? "";
+
+                      return Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
                         ),
-
-                        child:
-                        Row(
-
+                        decoration: BoxDecoration(
+                          color: const Color(0xffEFEAE6),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-
-                            Expanded(
-
-                              child:
-                              TextField(
-
-                                controller:
-                                _controller,
-
-                                decoration:
-                                const InputDecoration(
-
-                                  hintText:
-                                  "Add ingredient",
-
-                                  border:
-                                  InputBorder.none,
-                                ),
-                              ),
-                            ),
-
+                            Text(text),
+                            const SizedBox(width: 8),
                             GestureDetector(
-
-                              onTap:
-                              _addIngredient,
-
-                              child:
-                              const Icon(
-                                Icons.add,
+                              onTap: () => _deleteRecentIngredient(e, text),
+                              child: const Icon(
+                                Icons.close,
+                                size: 18,
                               ),
                             ),
                           ],
                         ),
-                      ),
-                    ),
-                    const SizedBox(
-                      width: 12,
-                    ),
-
-                    IconButton(
-                      onPressed:
-                          () =>
-                          Navigator.pop(
-                            context,
-                          ),
-
-                      icon:
-                      const Icon(
-                        Icons.close,
-                      ),
-                    ),
-
-                  ],
-                ),
-
-                const SizedBox(
-                  height: 25,
-                ),
-
-               /* Wrap(
-
-                  spacing: 10,
-
-                  runSpacing: 10,
-
-                  children:
-
-                  selectedIngredients
-                      .map(
-
-                        (item) =>
-
-                        Chip(
-
-                          label:
-                          Text(
-                            item,
-                          ),
-
-                          deleteIcon:
-                          const Icon(
-                            Icons.close,
-                          ),
-
-                          onDeleted:
-                              () {
-
-                            setState(() {
-
-                              selectedIngredients
-                                  .remove(
-                                item,
-                              );
-
-                            });
-
-                          },
-                        ),
-                  ).toList(),
-                ),*/
-
-                const SizedBox(
-                  height: 25,
-                ),
-
-                const Text(
-                  "RECENT",
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-
-                const SizedBox(
-                  height: 10,
-                ),
-
-                FutureBuilder<List<dynamic>>(
-                  future: recentIngredients,
-
-                  builder: (
-                      context,
-                      snapshot,
-                      ) {
-
-                    if (snapshot.connectionState ==
-                        ConnectionState.waiting) {
-
-                      return const Center(
-                        child: CircularProgressIndicator(),
                       );
-                    }
+                    }).toList(),
+                  );
+                },
+              ),
+              const SizedBox(height: 25),
 
-                    final recent =
-                        snapshot.data ?? [];
-
-                    if (recent.isEmpty) {
-
-                      return const Text(
-                        "No recent ingredients",
-                      );
-                    }
-
-                    return Wrap(
-
-                      spacing: 10,
-                      runSpacing: 10,
-
-                      children: recent.map((e) {
-
-                        final text =
-                        e is String
-                            ? e
-                            : e["name"] ?? "";
-
-                        return Container(
-
-                          padding:
-                          const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 10,
-                          ),
-
-                          decoration:
-                          BoxDecoration(
-
-                            color:
-                            const Color(
-                              0xffEFEAE6,
-                            ),
-
-                            borderRadius:
-                            BorderRadius.circular(
-                              14,
-                            ),
-                          ),
-
-                          child: Row(
-
-                            mainAxisSize:
-                            MainAxisSize.min,
-
-                            children: [
-
-                              Text(text),
-
-                              const SizedBox(
-                                width: 8,
-                              ),
-
-                              GestureDetector(
-
-                                onTap: () {
-
-                                  setState(() {
-
-                                    selectedIngredients
-                                        .remove(
-                                      text,
-                                    );
-
-                                    recent.remove(
-                                      e,
-                                    );
-                                  });
-
-                                  _loadRecent();
-                                },
-
-                                child:
-                                const Icon(
-                                  Icons.close,
-                                  size: 18,
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-
-                      }).toList(),
-                    );
-                  },
+              const Text(
+                "POPULAR",
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
                 ),
+              ),
+              const SizedBox(height: 10),
 
-                const SizedBox(
-                  height: 20,
-                ),
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: popularIngredients.map(_ingredientChip).toList(),
+              ),
+              const SizedBox(height: 35),
 
-                const Text(
-
-                  "POPULAR",
-
-                  style:
-                  TextStyle(
-                    fontWeight:
-                    FontWeight.w700,
+              SizedBox(
+                width: double.infinity,
+                height: 56,
+                child: ElevatedButton(
+                  onPressed: isLoading ? null : _generateRecipes,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.black,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(30),
+                    ),
                   ),
-                ),
-
-                const SizedBox(
-                  height: 10,
-                ),
-
-                Wrap(
-
-                  spacing:
-                  10,
-
-                  runSpacing:
-                  10,
-
-                  children:
-
-                  popularIngredients
-                      .map(
-                    _ingredientChip,
+                  child: isLoading
+                      ? const CircularProgressIndicator(
+                    color: Colors.white,
                   )
-                      .toList(),
-                ),
-
-                const SizedBox(
-                  height: 35,
-                ),
-
-                SizedBox(
-
-                  width:
-                  double.infinity,
-
-                  height:
-                  56,
-
-                  child:
-                  ElevatedButton(
-
-                    onPressed:
-
-                    isLoading
-                        ? null
-                        : _generateRecipes,
-
-                    style:
-                    ElevatedButton.styleFrom(
-
-                      backgroundColor:
-                      Colors.black,
-
-                      shape:
-                      RoundedRectangleBorder(
-
-                        borderRadius:
-                        BorderRadius.circular(
-                          30,
-                        ),
-                      ),
-                    ),
-
-                    child:
-
-                    isLoading
-
-                        ? const CircularProgressIndicator(
-                      color:
-                      Colors.white,
-                    )
-
-                        : const Text(
-
-                      "Generate Recipe",
-
-                      style:
-                      TextStyle(
-                        color:
-                        Colors.white,
-                      ),
+                      : const Text(
+                    "Generate Recipe",
+                    style: TextStyle(
+                      color: Colors.white,
                     ),
                   ),
                 ),
-
-                const SizedBox(
-                  height: 20,
-                ),
-
-              ],
-            ),
-          ),
-        ),
-    );
-  }
-
-  Widget _ingredientChip(
-      String text,
-      ) {
-
-    final isSelected =
-    selectedIngredients
-        .contains(
-      text,
-    );
-
-    return GestureDetector(
-
-      onTap: () {
-
-        setState(() {
-
-          if (
-          isSelected
-          ) {
-
-            selectedIngredients
-                .remove(
-              text,
-            );
-
-          } else {
-
-            selectedIngredients
-                .add(
-              text,
-            );
-          }
-        });
-
-      },
-
-      child:
-      AnimatedContainer(
-
-        duration:
-        const Duration(
-          milliseconds:
-          200,
-        ),
-
-        padding:
-        const EdgeInsets.symmetric(
-
-          horizontal:
-          14,
-
-          vertical:
-          10,
-        ),
-
-        decoration:
-        BoxDecoration(
-
-          color:
-
-          isSelected
-
-              ? Colors.black
-
-              : const Color(
-            0xffEFEAE6,
-          ),
-
-          borderRadius:
-          BorderRadius.circular(
-            14,
-          ),
-        ),
-
-        child:
-        Text(
-
-          text,
-
-          style:
-          TextStyle(
-
-            color:
-
-            isSelected
-
-                ? Colors.white
-
-                : Colors.black,
+              ),
+              const SizedBox(height: 20),
+            ],
           ),
         ),
       ),
     );
   }
 
+  Widget _ingredientChip(String text) {
+    final isSelected = selectedIngredients.contains(text);
+
+    return GestureDetector(
+      onTap: () {
+        setState(() {
+          if (isSelected) {
+            selectedIngredients.remove(text);
+          } else {
+            selectedIngredients.add(text);
+          }
+        });
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 10,
+        ),
+        decoration: BoxDecoration(
+          color: isSelected ? Colors.black : const Color(0xffEFEAE6),
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Text(
+          text,
+          style: TextStyle(
+            color: isSelected ? Colors.white : Colors.black,
+          ),
+        ),
+      ),
+    );
+  }
 }

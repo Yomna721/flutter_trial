@@ -6,8 +6,8 @@ class SkillLevelScreen extends StatelessWidget {
 
   static const Map<String, String> skillLevels = {
     "Easy": "easy",
-    "Medium": "medium",
-    "Advanced": "advanced",
+    "Medium": "Medium",
+    "Advanced": "Advanced",
   };
 
   @override
@@ -68,7 +68,7 @@ class SkillLevelScreen extends StatelessWidget {
                   context,
                   MaterialPageRoute(
                     builder: (_) => RecipeListScreen(
-                      category: "skill_level",
+                      category: "Skill Level",
                       value: value,
                     ),
                   ),

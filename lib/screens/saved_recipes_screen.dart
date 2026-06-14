@@ -7,20 +7,15 @@ class SavedRecipesPage extends StatefulWidget {
   const SavedRecipesPage({super.key});
 
   @override
-  State<SavedRecipesPage> createState() =>
-      _SavedRecipesPageState();
+  State<SavedRecipesPage> createState() => _SavedRecipesPageState();
 }
 
-class _SavedRecipesPageState
-    extends State<SavedRecipesPage> {
-  final ApiService apiService =
-  ApiService();
+class _SavedRecipesPageState extends State<SavedRecipesPage> {
+  final ApiService apiService = ApiService();
 
-  String selectedCategory =
-      "All";
+  String selectedCategory = "All";
 
-  final List<String>
-  categories = [
+  final List<String> categories = [
     "All",
     "Easy",
     "Breakfast",
@@ -28,40 +23,33 @@ class _SavedRecipesPageState
     "Lunch",
   ];
 
-  List<Map<String, dynamic>>
-  recipes = [];
-
-  bool isLoading =
-  true;
+  List<Map<String, dynamic>> recipes = [];
+  bool isLoading = true;
 
   @override
   void initState() {
     super.initState();
-
     loadSavedRecipes();
   }
 
   /// ================= LOAD =================
-
   Future<void> loadSavedRecipes() async {
     try {
       String? difficulty;
       String? mealType;
       bool? isVegetarian;
 
+
       switch (selectedCategory) {
         case "Easy":
           difficulty = "Easy";
           break;
-
         case "Breakfast":
           mealType = "Breakfast";
           break;
-
         case "Lunch":
           mealType = "Lunch";
           break;
-
         case "Non-Veg":
           isVegetarian = false;
           break;
@@ -76,15 +64,12 @@ class _SavedRecipesPageState
       if (!mounted) return;
 
       setState(() {
-        recipes = List<Map<String, dynamic>>.from(data);
+        recipes = data;
       });
     } catch (e) {
-      debugPrint(
-        "ERROR LOADING SAVED RECIPES: $e",
-      );
+      debugPrint("ERROR LOADING SAVED RECIPES: $e");
     } finally {
       if (!mounted) return;
-
       setState(() {
         isLoading = false;
       });
@@ -92,139 +77,65 @@ class _SavedRecipesPageState
   }
 
   /// ================= REMOVE =================
-
-  Future<void>
-  removeSavedRecipe(
-      String recipeId,
-      ) async {
+  Future<void> removeSavedRecipe(String recipeId) async {
     try {
-      await apiService
-          .removeSavedRecipe(
-        recipeId,
-      );
+      await apiService.removeSavedRecipe(recipeId);
 
-      recipes.removeWhere(
-            (e) =>
-        e["id"]
-            .toString() ==
-            recipeId,
-      );
+      if (!mounted) return;
 
-      if (!mounted)
-        return;
+      setState(() {
+        recipes.removeWhere(
+              (e) => e["id"].toString() == recipeId,
+        );
+      });
 
-      setState(() {});
-
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(
+      ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            "Removed from favorites",
-          ),
+          content: Text("Removed from favorites"),
         ),
       );
     } catch (e) {
-      debugPrint(
-        "REMOVE ERROR: $e",
-      );
-
-      if (!mounted)
-        return;
-
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(
+      debugPrint("REMOVE ERROR: $e");
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            "Failed to remove",
-          ),
+          content: Text("Failed to remove"),
         ),
       );
-
-      rethrow;
     }
-  }
-
-  /// ================= FILTER =================
-
-  List<Map<String, dynamic>> get filteredRecipes {
-    if (selectedCategory == "All") {
-      return recipes;
-    }
-
-    return recipes.where((recipe) {
-      return recipe["category"]
-          ?.toString()
-          .toLowerCase() ==
-          selectedCategory.toLowerCase();
-    }).toList();
   }
 
   @override
-  Widget build(
-      BuildContext context) {
+  Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor:
-      Colors.grey[100],
-
+      backgroundColor: Colors.grey[100],
       appBar: AppBar(
-        title:
-        const Text(
+        title: const Text(
           "Saved Recipes",
-
-          style:
-          TextStyle(
-            color:
-            Colors
-                .black,
+          style: TextStyle(
+            color: Colors.black,
+            fontWeight: FontWeight.w600,
           ),
         ),
-
-        backgroundColor:
-        Colors.white,
-
-        iconTheme:
-        const IconThemeData(
-          color:
-          Colors.black,
+        backgroundColor: Colors.white,
+        iconTheme: const IconThemeData(
+          color: Colors.black,
         ),
-
-        elevation:
-        0,
+        elevation: 0,
       ),
-
       body: Column(
         children: [
-          const SizedBox(
-            height: 10,
-          ),
+          const SizedBox(height: 10),
 
-          /// CATEGORY
+          /// CATEGORY HORIZONTAL LIST
           SizedBox(
             height: 45,
-
-            child:
-            ListView.builder(
-              scrollDirection:
-              Axis.horizontal,
-
-              itemCount:
-              categories
-                  .length,
-
-              itemBuilder:
-                  (
-                  context,
-                  index,
-                  ) {
-                final category =
-                categories[
-                index];
-
-                final isSelected =
-                    selectedCategory ==
-                        category;
+            child: ListView.builder(
+              scrollDirection: Axis.horizontal,
+              itemCount: categories.length,
+              itemBuilder: (context, index) {
+                final category = categories[index];
+                final isSelected = selectedCategory == category;
 
                 return GestureDetector(
                   onTap: () async {
@@ -232,57 +143,23 @@ class _SavedRecipesPageState
                       selectedCategory = category;
                       isLoading = true;
                     });
-
                     await loadSavedRecipes();
                   },
-
-                  child:
-                  Container(
-                    margin:
-                    const EdgeInsets.symmetric(
-                      horizontal:
-                      8,
-                    ),
-
-                    padding:
-                    const EdgeInsets.symmetric(
-                      horizontal:
-                      18,
-                    ),
-
-                    decoration:
-                    BoxDecoration(
-                      color:
-                      isSelected
+                  child: Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 8),
+                    padding: const EdgeInsets.symmetric(horizontal: 18),
+                    decoration: BoxDecoration(
+                      color: isSelected
                           ? Colors.black
-                          : Colors.grey.withValues(
-                        alpha:
-                        0.2,
-                      ),
-
-                      borderRadius:
-                      BorderRadius.circular(
-                        20,
-                      ),
+                          : Colors.grey.withValues(alpha: 0.2),
+                      borderRadius: BorderRadius.circular(20),
                     ),
-
-                    alignment:
-                    Alignment
-                        .center,
-
-                    child:
-                    Text(
+                    alignment: Alignment.center,
+                    child: Text(
                       category,
-
-                      style:
-                      TextStyle(
-                        color:
-                        isSelected
-                            ? Colors.white
-                            : Colors.black,
-
-                        fontWeight:
-                        FontWeight.w500,
+                      style: TextStyle(
+                        color: isSelected ? Colors.white : Colors.black,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ),
@@ -290,133 +167,57 @@ class _SavedRecipesPageState
               },
             ),
           ),
+          const SizedBox(height: 10),
 
-          const SizedBox(
-            height: 10,
-          ),
 
-          /// GRID
           Expanded(
-            child:
-            isLoading
+            child: isLoading
                 ? const Center(
-              child:
-              CircularProgressIndicator(),
+              child: CircularProgressIndicator(),
             )
-
-                : filteredRecipes
-                .isEmpty
+                : recipes.isEmpty
                 ? const Center(
-              child:
-              Text(
-                "No Saved Recipes",
-              ),
+              child: Text("No Saved Recipes"),
             )
-
                 : GridView.builder(
-              padding:
-              const EdgeInsets.all(
-                12,
-              ),
-
+              padding: const EdgeInsets.all(12),
               gridDelegate:
               const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount:
-                2,
-
-                crossAxisSpacing:
-                12,
-
-                mainAxisSpacing:
-                12,
-
-                childAspectRatio:
-                0.78,
+                crossAxisCount: 2,
+                crossAxisSpacing: 12,
+                mainAxisSpacing: 12,
+                childAspectRatio: 0.78,
               ),
-
-              itemCount:
-              filteredRecipes
-                  .length,
-
-              itemBuilder:
-                  (
-                  context,
-                  index,
-                  ) {
-                final recipe =
-                filteredRecipes[
-                index];
+              itemCount: recipes.length,
+              itemBuilder: (context, index) {
+                final recipe = recipes[index];
 
                 return RecipeCard(
                   recipe: {
-                    "id":
-                    recipe[
-                    "id"],
-
-                    "title":
-                    recipe[
-                    "name"],
-
-                    "name":
-                    recipe[
-                    "name"],
-
-                    "image":
-                    recipe[
-                    "imageUrl"],
-
-                    "imageUrl":
-                    recipe[
-                    "imageUrl"],
-
-                    "time":
-                    "${recipe["minutes"] ?? 0} min",
-
-                    "minutes":
-                    recipe[
-                    "minutes"],
-
-                    "calories":
-                    recipe[
-                    "calories"],
-
-                    "isFavorite":
-                    true,
+                    "id": recipe["id"],
+                    "title": recipe["name"] ?? recipe["title"],
+                    "name": recipe["name"] ?? recipe["title"],
+                    "image": recipe["imageUrl"],
+                    "imageUrl": recipe["imageUrl"],
+                    "time": "${recipe["minutes"] ?? 0} min",
+                    "minutes": recipe["minutes"],
+                    "calories": recipe["calories"],
+                    "isFavorite": true,
                   },
-
-                  initiallySaved:
-                  true,
-
-                  onTap:
-                      () {
+                  initiallySaved: true,
+                  onTap: () {
                     Navigator.push(
                       context,
-
                       MaterialPageRoute(
-                        builder:
-                            (_) =>
-                            RecipeDetailsScreen(
-                              recipeId:
-                              recipe[
-                              "id"]
-                                  .toString(),
-                            ),
+                        builder: (_) => RecipeDetailsScreen(
+                          recipeId: recipe["id"].toString(),
+                        ),
                       ),
                     );
                   },
-
-                  onSave:
-                      (
-                      recipeId,
-                      ) async {
-                    if (recipeId
-                        .isEmpty) {
-                      return;
-                    }
-
-                    await removeSavedRecipe(
-                      recipeId,
-                    );
+                  onSave: (recipeId) async {
+                    if (recipeId.isEmpty) return;
+                    await removeSavedRecipe(recipeId);
                   },
                 );
               },

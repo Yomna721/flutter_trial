@@ -5,12 +5,11 @@ class SeasonalScreen extends StatelessWidget {
   const SeasonalScreen({super.key});
 
   static const Map<String, String> seasons = {
-    "Summer": "summer",
-    "Winter": "winter",
     "Spring": "spring",
-    "Autumn": "autumn",
-    "Ramadan": "ramadan",
-    "Christmas": "christmas",
+    "Summer": "summer",
+    "Fall": "fall",
+    "Winter": "winter",
+    "Seasonal": "seasonal",
   };
 
   @override
@@ -71,7 +70,7 @@ class SeasonalScreen extends StatelessWidget {
                   context,
                   MaterialPageRoute(
                     builder: (_) => RecipeListScreen(
-                      category: "season",
+                      category: "Seasonal",
                       value: value,
                     ),
                   ),

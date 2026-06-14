@@ -11,13 +11,10 @@ class AllergenFiltersScreen extends StatefulWidget {
   });
 
   @override
-  State<AllergenFiltersScreen> createState() =>
-      _AllergenFiltersScreenState();
+  State<AllergenFiltersScreen> createState() => _AllergenFiltersScreenState();
 }
 
-class _AllergenFiltersScreenState
-    extends State<AllergenFiltersScreen> {
-
+class _AllergenFiltersScreenState extends State<AllergenFiltersScreen> {
   List<String> selected = [];
   bool noneSelected = false;
   bool isLoading = false;
@@ -39,7 +36,6 @@ class _AllergenFiltersScreenState
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.grey.shade100,
-
       appBar: AppBar(
         elevation: 0,
         backgroundColor: Colors.transparent,
@@ -48,14 +44,11 @@ class _AllergenFiltersScreenState
           onPressed: () => Navigator.pop(context),
         ),
       ),
-
       body: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20),
-
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-
             const Text(
               "What ingredients do you avoid?",
               style: TextStyle(
@@ -63,43 +56,31 @@ class _AllergenFiltersScreenState
                 fontWeight: FontWeight.bold,
               ),
             ),
-
             const SizedBox(height: 6),
-
             const Text(
               "We'll take care of your ingredient allergies or intolerances.",
               style: TextStyle(color: Colors.grey),
             ),
-
             const SizedBox(height: 30),
-
-            /// ===== GRID =====
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.only(bottom: 20),
-
                 child: GridView.builder(
                   itemCount: allergens.length,
-
-                  gridDelegate:
-                  const SliverGridDelegateWithFixedCrossAxisCount(
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 2,
                     mainAxisSpacing: 14,
                     crossAxisSpacing: 14,
                     childAspectRatio: 2.6,
                   ),
-
                   itemBuilder: (context, index) {
                     final item = allergens[index];
-
-                    final isSelected =
-                    selected.contains(item["name"]);
+                    final isSelected = selected.contains(item["name"]);
 
                     return GestureDetector(
                       onTap: () {
                         setState(() {
                           noneSelected = false;
-
                           if (isSelected) {
                             selected.remove(item["name"]);
                           } else {
@@ -107,17 +88,13 @@ class _AllergenFiltersScreenState
                           }
                         });
                       },
-
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12),
-
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(
-                            color: isSelected
-                                ? Colors.orange
-                                : Colors.grey.shade300,
+                            color: isSelected ? Colors.orange : Colors.grey.shade300,
                           ),
                           boxShadow: const [
                             BoxShadow(
@@ -127,7 +104,6 @@ class _AllergenFiltersScreenState
                             )
                           ],
                         ),
-
                         child: Row(
                           children: [
                             Image.asset(
@@ -135,9 +111,7 @@ class _AllergenFiltersScreenState
                               width: 22,
                               height: 22,
                             ),
-
                             const SizedBox(width: 8),
-
                             Expanded(
                               child: Text(
                                 item["name"]!,
@@ -156,8 +130,6 @@ class _AllergenFiltersScreenState
                 ),
               ),
             ),
-
-            /// ===== NONE BUTTON =====
             GestureDetector(
               onTap: () {
                 setState(() {
@@ -165,42 +137,32 @@ class _AllergenFiltersScreenState
                   selected.clear();
                 });
               },
-
               child: Container(
                 height: 48,
                 width: double.infinity,
                 alignment: Alignment.center,
-
                 decoration: BoxDecoration(
                   color: noneSelected
-                      ? Colors.orange.withValues(alpha: 0.1)
+                      ? Colors.orange.withOpacity(0.1)
                       : Colors.white,
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
-                    color: noneSelected
-                        ? Colors.orange
-                        : Colors.grey.shade300,
+                    color: noneSelected ? Colors.orange : Colors.grey.shade300,
                   ),
                 ),
-
                 child: Text(
                   "None",
                   style: TextStyle(
                     fontWeight: FontWeight.w500,
-                    color:
-                    noneSelected ? Colors.orange : Colors.black,
+                    color: noneSelected ? Colors.orange : Colors.black,
                   ),
                 ),
               ),
             ),
-
             const SizedBox(height: 16),
-
-            /// ===== CONFIRM BUTTON (API INTEGRATION) =====
             SizedBox(
               width: double.infinity,
               height: 55,
-
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.black,
@@ -208,39 +170,38 @@ class _AllergenFiltersScreenState
                     borderRadius: BorderRadius.circular(30),
                   ),
                 ),
-
                 onPressed: isLoading
                     ? null
                     : () async {
                   setState(() => isLoading = true);
-
                   try {
                     final api = ApiService();
 
-                    final recipes =
-                    await api.filterRecipes(
+
+                    final recipesList = await api.filterRecipes(
                       diet: widget.diet,
-                      allergen: selected.isEmpty
-                          ? null
-                          : selected.join(","),
+                      allergen: selected.isEmpty ? null : selected.join(","),
                     );
+
+                    if (!mounted) return;
+
 
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) =>
-                            RecipeListScreen(
-                              recipes: recipes,
-                            ),
+                        builder: (_) => RecipeListScreen(
+                          recipes: recipesList,
+                        ),
                       ),
                     );
                   } catch (e) {
-                    debugPrint("ERROR: $e");
+                    debugPrint("FILTER ERROR: $e");
                   } finally {
-                    setState(() => isLoading = false);
+                    if (mounted) {
+                      setState(() => isLoading = false);
+                    }
                   }
                 },
-
                 child: isLoading
                     ? const SizedBox(
                   width: 20,
@@ -259,7 +220,6 @@ class _AllergenFiltersScreenState
                 ),
               ),
             ),
-
             const SizedBox(height: 40),
           ],
         ),

@@ -5,12 +5,12 @@ class SmartAppliancesScreen extends StatelessWidget {
   const SmartAppliancesScreen({super.key});
 
   static const Map<String, String> appliances = {
-    "Air Fryer": "air_fryer",
-    "Smart Cooker": "smart_cooker",
-    "Smart Oven": "smart_oven",
-    "Pressure Cooker": "pressure_cooker",
-    "Thermometer": "thermometer",
-    "Blender": "blender",
+    "Crock Pot / Slow Cooker": "crock-pot-slow-cooker",
+    "Pressure Cooker": "pressure-cooker",
+    "Microwave": "microwave",
+    "Food Processor / Blender": "food-processor-blender",
+    "Bread Machine": "bread-machine",
+    "Mixer": "mixer",
   };
 
   @override
@@ -71,7 +71,7 @@ class SmartAppliancesScreen extends StatelessWidget {
                   context,
                   MaterialPageRoute(
                     builder: (_) => RecipeListScreen(
-                      category: "smart_appliances",
+                      category: "Smart Appliances",
                       value: value,
                     ),
                   ),

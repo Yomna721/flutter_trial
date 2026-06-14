@@ -17,8 +17,6 @@ class _SearchScreenState extends State<SearchScreen> {
   final ApiService apiService = ApiService();
 
   List<Map<String, dynamic>> results = [];
-
-  /// UI unchanged → still Map
   List<Map<String, dynamic>> recentSearches = [];
 
   bool isLoading = false;
@@ -57,36 +55,25 @@ class _SearchScreenState extends State<SearchScreen> {
     });
 
     try {
-      final data =
-      await apiService.searchRecipes(
+      final data = await apiService.searchRecipes(
         trimmedQuery,
       );
 
       if (!mounted) return;
 
       setState(() {
-        results =
-        List<Map<String, dynamic>>
-            .from(data);
+        results = List<Map<String, dynamic>>.from(data);
       });
 
-      /// refresh recent
-      await _loadRecentSearches();
-
     } catch (e) {
-      debugPrint(
-        "SEARCH ERROR: $e",
-      );
-
+      debugPrint("SEARCH ERROR: $e");
       if (!mounted) return;
-
       setState(() {
         results = [];
       });
     }
 
     if (!mounted) return;
-
     setState(() {
       isLoading = false;
     });
@@ -96,43 +83,32 @@ class _SearchScreenState extends State<SearchScreen> {
 
   Future<void> _loadRecentSearches() async {
     try {
-      final data =
-      await apiService
-          .getRecentSearches();
+      final data = await apiService.getRecentSearches();
 
       if (!mounted) return;
 
       setState(() {
-
-        /// convert String → RecipeCard map
-        recentSearches =
-            data.map((e) {
-              return {
-                "id": e,
-                "title": e,
-                "imageUrl": "",
-                "minutes": 20,
-                "calories": 0,
-                "isFavorite": false,
-              };
-            }).toList();
-
+        recentSearches = data.map<Map<String, dynamic>>((e) {
+          return {
+            "id": e,
+            "title": e,
+            "imageUrl": "",
+            "minutes": 20,
+            "calories": 0,
+            "isFavorite": false,
+          };
+        }).toList();
       });
 
     } catch (e) {
-      debugPrint(
-        "RECENT SEARCH ERROR: $e",
-      );
-
+      debugPrint("RECENT SEARCH ERROR: $e");
       if (!mounted) return;
-
       setState(() {
         recentSearches = [];
       });
     }
 
     if (!mounted) return;
-
     setState(() {
       isRecentLoading = false;
     });
@@ -140,29 +116,20 @@ class _SearchScreenState extends State<SearchScreen> {
 
   void _clearSearch() {
     _controller.clear();
-
     setState(() {
       results = [];
     });
-
     _loadRecentSearches();
   }
 
   /// ================= FAVORITE =================
 
-  Future<void> _toggleFavorite(
-      String recipeId,
-      ) async {
-
+  Future<void> _toggleFavorite(String recipeId) async {
     if (!mounted) return;
 
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(
+    ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text(
-          "Favorites not connected yet",
-        ),
+        content: Text("Favorites not connected yet"),
       ),
     );
   }
@@ -172,69 +139,32 @@ class _SearchScreenState extends State<SearchScreen> {
   Widget _searchBar() {
     return TextField(
       controller: _controller,
-
       autofocus: true,
-
-      textInputAction:
-      TextInputAction.search,
-
+      textInputAction: TextInputAction.search,
       onChanged: (value) {
-
         setState(() {});
-
         _debounce?.cancel();
-
-        _debounce =
-            Timer(
-              const Duration(
-                milliseconds: 500,
-              ),
-                  () {
-                _searchRecipes(
-                  value,
-                );
-              },
-            );
+        _debounce = Timer(
+          const Duration(milliseconds: 500),
+              () {
+            _searchRecipes(value);
+          },
+        );
       },
-
-      decoration:
-      InputDecoration(
-        hintText:
-        "Search recipes",
-
-        prefixIcon:
-        const Icon(
-          Icons.search,
-        ),
-
-        suffixIcon:
-        _controller.text
-            .isNotEmpty
+      decoration: InputDecoration(
+        hintText: "Search recipes",
+        prefixIcon: const Icon(Icons.search),
+        suffixIcon: _controller.text.isNotEmpty
             ? IconButton(
-          icon:
-          const Icon(
-            Icons.close,
-          ),
-
-          onPressed:
-          _clearSearch,
+          icon: const Icon(Icons.close),
+          onPressed: _clearSearch,
         )
             : null,
-
         filled: true,
-
-        fillColor:
-        Colors.white,
-
-        border:
-        OutlineInputBorder(
-          borderRadius:
-          BorderRadius.circular(
-            30,
-          ),
-
-          borderSide:
-          BorderSide.none,
+        fillColor: Colors.white,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(30),
+          borderSide: BorderSide.none,
         ),
       ),
     );
@@ -245,23 +175,17 @@ class _SearchScreenState extends State<SearchScreen> {
   Widget _recentSearch() {
     if (isRecentLoading) {
       return const Center(
-        child:
-        CircularProgressIndicator(),
+        child: CircularProgressIndicator(),
       );
     }
 
     return Column(
-      crossAxisAlignment:
-      CrossAxisAlignment.start,
-
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-
         SizedBox(
           width: 190,
           height: 48,
-
-          child:
-          OutlinedButton.icon(
+          child: OutlinedButton.icon(
             onPressed: () {
               Navigator.push(
                 context,
@@ -270,10 +194,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 ),
               );
             },
-            icon: const Icon(
-              Icons.add,
-              color: Colors.black,
-            ),
+            icon: const Icon(Icons.add, color: Colors.black),
             label: const Text(
               "Add Ingredients",
               style: TextStyle(color: Colors.black),
@@ -283,88 +204,38 @@ class _SearchScreenState extends State<SearchScreen> {
             ),
           ),
         ),
-
-        const SizedBox(
-          height: 30,
-        ),
-
+        const SizedBox(height: 30),
         const Text(
           "RECENT SEARCHES",
-
-          style:
-          TextStyle(
-            fontWeight:
-            FontWeight.bold,
-          ),
+          style: TextStyle(fontWeight: FontWeight.bold),
         ),
-
-        const SizedBox(
-          height: 18,
-        ),
-
+        const SizedBox(height: 18),
         Expanded(
-          child:
-          recentSearches
-              .isEmpty
-
+          child: recentSearches.isEmpty
               ? const Center(
-            child: Text(
-              "No recent searches",
-            ),
+            child: Text("No recent searches"),
           )
-
               : GridView.builder(
-
-            itemCount:
-            recentSearches.length,
-
-            gridDelegate:
-            const SliverGridDelegateWithFixedCrossAxisCount(
+            itemCount: recentSearches.length,
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 2,
               crossAxisSpacing: 14,
               mainAxisSpacing: 14,
               childAspectRatio: .72,
             ),
-
-            itemBuilder:
-                (
-                context,
-                index,
-                ) {
-
-              final item =
-              recentSearches[index];
-
+            itemBuilder: (context, index) {
+              final item = recentSearches[index];
               return RecipeCard(
-
                 recipe: item,
-
-                initiallySaved:
-                false,
-
-                onSave:
-                    (id) async {
-                  if (id
-                      .isEmpty) {
-                    return;
-                  }
-
-                  await _toggleFavorite(
-                    id,
-                  );
+                initiallySaved: false,
+                onSave: (id) async {
+                  if (id.isEmpty) return;
+                  await _toggleFavorite(id);
                 },
-
                 onTap: () {
-
-                  final text =
-                  item["title"];
-
-                  _controller.text =
-                      text;
-
-                  _searchRecipes(
-                    text,
-                  );
+                  final text = item["title"];
+                  _controller.text = text;
+                  _searchRecipes(text);
                 },
               );
             },
@@ -379,68 +250,42 @@ class _SearchScreenState extends State<SearchScreen> {
   Widget _searchResults() {
     if (results.isEmpty) {
       return const Center(
-        child:
-        Text(
-          "No recipes found",
-        ),
+        child: Text("No recipes found"),
       );
     }
 
     return ListView.separated(
-
-      itemCount:
-      results.length,
-
-      separatorBuilder:
-          (
-          _,
-          __,
-          ) =>
-      const Divider(),
-
-      itemBuilder:
-          (
-          context,
-          index,
-          ) {
-
-        final recipe =
-        results[index];
+      itemCount: results.length,
+      separatorBuilder: (_, __) => const Divider(),
+      itemBuilder: (context, index) {
+        final recipe = results[index];
+        final query = recipe["title"] ?? recipe["name"] ?? "Recipe";
 
         return ListTile(
-
-          title:
-          Text(
-            recipe["title"]
-                ??
-                recipe["name"]
-                ??
-                "Recipe",
-          ),
-
-          trailing:
-          const Icon(
-            Icons.arrow_forward_ios,
-            size: 16,
-          ),
-
+          title: Text(query),
+          trailing: const Icon(Icons.arrow_forward_ios, size: 16),
           onTap: () async {
+
+            try {
+              await apiService.saveRecentSearch(query);
+            } catch (e) {
+              debugPrint("FAILED TO SAVE SEARCH: $e");
+            }
+
+            if (!mounted) return;
+
 
             await Navigator.push(
               context,
-
               MaterialPageRoute(
-                builder: (_) =>
-                    FiltersScreen(
-                      searchQuery:
-                      recipe["title"]
-                          ??
-                          recipe["name"]
-                          ??
-                          "",
-                    ),
+                builder: (_) => FiltersScreen(
+                  searchQuery: query,
+                ),
               ),
             );
+
+
+            _loadRecentSearches();
           },
         );
       },
@@ -448,63 +293,23 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   @override
-  Widget build(
-      BuildContext context,
-      ) {
-
-    final isSearching =
-        _controller
-            .text
-            .isNotEmpty;
+  Widget build(BuildContext context) {
+    final isSearching = _controller.text.isNotEmpty;
 
     return Scaffold(
-
-      backgroundColor:
-      const Color(
-        0xffF8F8F8,
-      ),
-
-      appBar:
-      AppBar(
-
-        backgroundColor:
-        const Color(
-          0xffF8F8F8,
-        ),
-
+      backgroundColor: const Color(0xffF8F8F8),
+      appBar: AppBar(
+        backgroundColor: const Color(0xffF8F8F8),
         elevation: 0,
-
-        leading:
-        const BackButton(
-          color:
-          Colors.black,
-        ),
-
-        title:
-        _searchBar(),
+        leading: const BackButton(color: Colors.black),
+        title: _searchBar(),
       ),
-
-      body:
-      Padding(
-
-        padding:
-        const EdgeInsets.all(
-          16,
-        ),
-
-        child:
-
-        isLoading
-
-            ? const Center(
-          child:
-          CircularProgressIndicator(),
-        )
-
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: isLoading
+            ? const Center(child: CircularProgressIndicator())
             : isSearching
-
             ? _searchResults()
-
             : _recentSearch(),
       ),
     );

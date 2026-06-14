@@ -5,13 +5,12 @@ class BeveragesScreen extends StatelessWidget {
   const BeveragesScreen({super.key});
 
   static const Map<String, String> beverages = {
-    "Juices": "juices",
-    "Shakes": "shakes",
-    "Mocktails": "mocktails",
+    "Beverages": "beverages",
     "Cocktails": "cocktails",
-    "Coffee": "coffee",
-    "Tea": "tea",
+    "Non Alcoholic": "non-alcoholic",
     "Smoothies": "smoothies",
+    "Punch": "punch",
+    "Shakes": "shakes",
   };
 
   @override
@@ -72,7 +71,7 @@ class BeveragesScreen extends StatelessWidget {
                   context,
                   MaterialPageRoute(
                     builder: (_) => RecipeListScreen(
-                      category: "beverages",
+                      category: "Beverages",
                       value: value,
                     ),
                   ),

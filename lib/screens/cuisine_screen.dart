@@ -5,18 +5,18 @@ class CuisineScreen extends StatelessWidget {
   const CuisineScreen({super.key});
 
   static const Map<String, String> cuisines = {
-    "North indian": "north_indian",
-    "South indian": "south_indian",
-    "Italian": "italian",
+    "Indian": "indian",
     "Chinese": "chinese",
-    "Street food": "street_food",
-    "Regional": "regional",
-    "Korean": "korean",
-    "Japanese": "japanese",
+    "Italian": "italian",
     "Mexican": "mexican",
-    "Mediterranean": "mediterranean",
-    "American": "american",
-    "Burmese": "burmese",
+    "Lebanese": "lebanese",
+    "Greek": "greek",
+    "French": "french",
+    "Japanese": "japanese",
+    "Thai": "thai",
+    "Turkish": "turkish",
+    "Egyptian": "egyptian",
+    "Korean": "korean",
   };
 
   @override
@@ -77,7 +77,7 @@ class CuisineScreen extends StatelessWidget {
                   context,
                   MaterialPageRoute(
                     builder: (_) => RecipeListScreen(
-                      category: "cuisine",
+                      category: "Cuisine",
                       value: value,
                     ),
                   ),

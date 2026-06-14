@@ -5,12 +5,14 @@ class HealthyEatingScreen extends StatelessWidget {
   const HealthyEatingScreen({super.key});
 
   static const Map<String, String> options = {
-    "Low Calories": "low_calories",
-    "Low Fat": "low_fat",
-    "Low Sugar": "low_sugar",
-    "High Protein": "high_protein",
     "Healthy": "healthy",
-    "Fitness Meals": "fitness_meals",
+    "Low Calorie": "low-calorie",
+    "Low Fat": "low-fat",
+    "Low Saturated Fat": "low-saturated-fat",
+    "Low Sodium": "low-sodium",
+    "High Protein": "high-protein",
+    "High Fiber": "high-fiber",
+    "Healthy 2": "healthy-2",
   };
 
   @override
@@ -71,7 +73,7 @@ class HealthyEatingScreen extends StatelessWidget {
                   context,
                   MaterialPageRoute(
                     builder: (_) => RecipeListScreen(
-                      category: "healthy_eating",
+                      category: "Healthy Eating",
                       value: value,
                     ),
                   ),

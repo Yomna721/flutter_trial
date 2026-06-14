@@ -6,15 +6,14 @@ class CoursesScreen extends StatelessWidget {
 
   static const Map<String, String> courses = {
     "Appetizers": "appetizers",
-    "Main course": "main_course",
-    "Sides": "sides",
-    "Salads": "salads",
-    "Desserts": "desserts",
     "Breakfast": "breakfast",
     "Lunch": "lunch",
-    "Dinner": "dinner",
+    "Main Dish": "main-dish",
+    "Side Dishes": "side-dishes",
+    "Salads": "salads",
+    "Desserts": "desserts",
     "Snacks": "snacks",
-    "Brunch": "brunch",
+    "Beverages": "beverages",
   };
 
   @override
@@ -75,7 +74,7 @@ class CoursesScreen extends StatelessWidget {
                   context,
                   MaterialPageRoute(
                     builder: (_) => RecipeListScreen(
-                      category: "courses",
+                      category: "Courses",
                       value: value,
                     ),
                   ),

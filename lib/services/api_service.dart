@@ -7,15 +7,12 @@ import 'storage_service.dart';
 
 class ApiService {
 
-  /// ================= HOST =================
   final String baseUrl =
       "https://nonimperialistically-unlibellous-tanika.ngrok-free.dev";
 
-  /// ================= CHAT ENDPOINT =================
   static const String chatEndpoint =
       "/api/chatbot/chat";
 
-  /// ================= SAFE JSON PARSER =================
   Map<String, dynamic> parseResponse(http.Response response) {
     if (response.body.isEmpty) return {};
 
@@ -27,7 +24,6 @@ class ApiService {
     }
   }
 
-  /// ================= AUTH HEADERS =================
   Future<Map<String, String>> authHeaders({
     bool requireAuth = true,
   }) async {
@@ -48,7 +44,7 @@ class ApiService {
     return headers;
   }
 
-  /// ================= SIGN UP =================
+  /// ================= SIGN UP (Public) =================
   Future<void> signUpUser({
     required String name,
     required String email,
@@ -79,7 +75,7 @@ class ApiService {
     }
   }
 
-  /// ================= LOGIN =================
+  /// ================= LOGIN (Public) =================
   Future<Map<String, dynamic>> loginUser({
     required String email,
     required String password,
@@ -104,26 +100,23 @@ class ApiService {
       final token = data['data']?['token'];
       final user = data['data']?['user'];
 
+      if (token != null && token is String) {
+        await StorageService.saveToken(token);
+      }
 
-    if (token != null && token is String) {
-    await StorageService.saveToken(token);
-    }
+      if (user != null && user is Map<String, dynamic>) {
+        await StorageService.saveUserData(user);
+      }
 
-    if (user != null && user is Map<String, dynamic>) {
-    await StorageService.saveUserData(user);
-    }
-
-    return data;
-
-
+      return data;
     }
 
     throw Exception(
-    data['message'] ?? response.body,
+      data['message'] ?? response.body,
     );
   }
 
-  /// ================= SOCIAL LOGIN =================
+  /// ================= SOCIAL LOGIN (Public) =================
   Future<void> socialLogin({
     required String token,
     required String provider,
@@ -152,7 +145,7 @@ class ApiService {
     }
   }
 
-  /// ================= SEND OTP =================
+  /// ================= SEND OTP (Public) =================
   Future<void> sendOtp({
     String? email,
     String? phone,
@@ -181,7 +174,7 @@ class ApiService {
     }
   }
 
-  /// ================= VERIFY OTP =================
+  /// ================= VERIFY OTP (Public) =================
   Future<void> verifyOtp({
     required String otp,
     required String emailOrPhone,
@@ -206,7 +199,7 @@ class ApiService {
     }
   }
 
-  /// ================= RESET PASSWORD =================
+  /// ================= RESET PASSWORD (Public) =================
   Future<void> resetPassword({
     required String emailOrPhone,
     required String newPassword,
@@ -231,13 +224,13 @@ class ApiService {
     }
   }
 
-  /// ================= PROFILE =================
+  /// ================= PROFILE (Authorized) =================
   Future<Map<String, dynamic>> getProfile() async {
     final url = Uri.parse("$baseUrl/api/account/profile");
 
     final response = await http.get(
       url,
-      headers: await authHeaders(),
+      headers: await authHeaders(requireAuth: true),
     );
 
     debugPrint("PROFILE STATUS: ${response.statusCode}");
@@ -254,92 +247,58 @@ class ApiService {
     );
   }
 
-  /// ================= UPDATE PROFILE =================
+  /// ================= UPDATE PROFILE (Authorized) =================
   Future<void> updateProfile({
     required String name,
     required String email,
     String? profileImageUrl,
     String? location,
   }) async {
-
     final url = Uri.parse(
       "$baseUrl/api/account/profile",
     );
 
     final response = await http.put(
-
       url,
-
-      headers:
-      await authHeaders(),
-
+      headers: await authHeaders(requireAuth: true),
       body: jsonEncode({
-
-        "name":
-        name.trim(),
-
-        "email":
-        email.trim(),
-
-        "profileImageUrl":
-        profileImageUrl,
-
-        "location":
-        location,
+        "name": name.trim(),
+        "email": email.trim(),
+        "profileImageUrl": profileImageUrl,
+        "location": location,
       }),
     );
 
-    debugPrint(
-      "UPDATE PROFILE STATUS: ${response.statusCode}",
-    );
+    debugPrint("UPDATE PROFILE STATUS: ${response.statusCode}");
+    debugPrint("UPDATE PROFILE BODY: ${response.body}");
 
-    debugPrint(
-      "UPDATE PROFILE BODY: ${response.body}",
-    );
-
-    final data =
-    parseResponse(response);
+    final data = parseResponse(response);
 
     if (response.statusCode == 200) {
+      final updatedUser = data['data'];
 
-      final updatedUser =
-      data['data'];
+      if (updatedUser != null && updatedUser is Map<String, dynamic>) {
+        final oldUser = await StorageService.getUserData();
 
-      if (updatedUser != null &&
-          updatedUser
-          is Map<String, dynamic>) {
-
-        /// KEEP OLD DATA
-        final oldUser =
-        await StorageService.getUserData();
-
-        await StorageService
-            .saveUserData({
-
+        await StorageService.saveUserData({
           ...?oldUser,
-
           ...updatedUser,
         });
       }
-
     } else {
-
       throw Exception(
-
-        data['message']
-            ??
-            "Failed to update profile",
+        data['message'] ?? "Failed to update profile",
       );
     }
   }
 
-  /// ================= LOGOUT =================
+  /// ================= LOGOUT (Authorized) =================
   Future<void> logoutUser() async {
     final url = Uri.parse("$baseUrl/api/auth/logout");
 
     final response = await http.post(
       url,
-      headers: await authHeaders(),
+      headers: await authHeaders(requireAuth: true),
     );
 
     debugPrint("LOGOUT STATUS: ${response.statusCode}");
@@ -354,13 +313,13 @@ class ApiService {
     await StorageService.clearUserData();
   }
 
-  /// ================= DELETE ACCOUNT =================
+  /// ================= DELETE ACCOUNT (Authorized) =================
   Future<void> deleteAccount() async {
     final url = Uri.parse("$baseUrl/api/account/delete");
 
     final response = await http.delete(
       url,
-      headers: await authHeaders(),
+      headers: await authHeaders(requireAuth: true),
     );
 
     debugPrint("DELETE ACCOUNT STATUS: ${response.statusCode}");
@@ -377,7 +336,7 @@ class ApiService {
     await StorageService.clearUserData();
   }
 
-  /// ================= CONTACT =================
+  /// ================= CONTACT SUPPORT (Authorized) =================
   Future<void> sendContactMessage({
     required String name,
     required String email,
@@ -387,7 +346,7 @@ class ApiService {
 
     final response = await http.post(
       url,
-      headers: await authHeaders(requireAuth: false),
+      headers: await authHeaders(requireAuth: true),
       body: jsonEncode({
         "name": name.trim(),
         "email": email.trim(),
@@ -397,122 +356,77 @@ class ApiService {
 
     final data = parseResponse(response);
 
-    if (response.statusCode != 200 &&
-        response.statusCode != 201) {
+    if (response.statusCode != 200 && response.statusCode != 201) {
       throw Exception(data['message'] ?? response.body);
     }
   }
 
-  /// ====================== SENSOR DATA ===================
-
-
+  /// ================= SENSOR DATA (Authorized) =================
   Future<Map<String, dynamic>> getSensorData() async {
-
     final url = Uri.parse(
       "$baseUrl/api/sensors/latest",
     );
 
     final response = await http.get(
-
       url,
-
-      headers: await authHeaders(
-        requireAuth: false,
-      ),
+      headers: await authHeaders(requireAuth: true),
     );
 
-    debugPrint(
-      "SENSOR STATUS: ${response.statusCode}",
-    );
-
-    debugPrint(
-      "SENSOR BODY: ${response.body}",
-    );
+    debugPrint("SENSOR STATUS: ${response.statusCode}");
+    debugPrint("SENSOR BODY: ${response.body}");
 
     final data = parseResponse(response);
 
-    if (response.statusCode == 200 &&
-        data is Map<String, dynamic>) {
-
+    if (response.statusCode == 200 && data is Map<String, dynamic>) {
       return data;
     }
 
     throw Exception(
-
       data is Map
-          ? data["message"] ??
-          "Failed to load sensor data"
+          ? data["message"] ?? "Failed to load sensor data"
           : "Failed to load sensor data",
     );
   }
 
-  /// ======================================================
-  /// ALERT
-  /// ======================================================
-
+  /// ================= ALERT (Authorized) =================
   Future<Map<String, dynamic>> getAlert() async {
-
     final url = Uri.parse(
       "$baseUrl/api/alerts",
     );
 
     final response = await http.get(
-
       url,
-
-      headers: await authHeaders(
-        requireAuth: false,
-      ),
+      headers: await authHeaders(requireAuth: true),
     );
 
-    debugPrint(
-      "ALERT STATUS: ${response.statusCode}",
-    );
-
-    debugPrint(
-      "ALERT BODY: ${response.body}",
-    );
+    debugPrint("ALERT STATUS: ${response.statusCode}");
+    debugPrint("ALERT BODY: ${response.body}");
 
     final data = parseResponse(response);
 
-    if (response.statusCode == 200 &&
-        data is Map<String, dynamic>) {
-
+    if (response.statusCode == 200 && data is Map<String, dynamic>) {
       return data;
     }
 
     throw Exception(
-
       data is Map
-          ? data["message"] ??
-          "Failed to load alert"
+          ? data["message"] ?? "Failed to load alert"
           : "Failed to load alert",
     );
   }
 
-  /// ======================================================
-  /// GAS / FAN  CONTROL
-  /// ======================================================
-
+  /// ================= GAS VALVE CONTROL (Authorized) =================
   Future<Map<String, dynamic>> toggleGas({
-
     required bool enableGas,
-
     bool? enableFan,
-
-
   }) async {
-
     final url = Uri.parse(
       "$baseUrl/api/gas/control",
     );
 
     final Map<String, dynamic> body = {
-
       "enableGas": enableGas,
-
       "enableFan": enableFan,
-
     };
 
     body.removeWhere(
@@ -520,59 +434,40 @@ class ApiService {
     );
 
     final response = await http.post(
-
       url,
-
-      headers: await authHeaders(
-        requireAuth: false,
-      ),
-
+      headers: await authHeaders(requireAuth: true),
       body: jsonEncode(body),
     );
 
-    debugPrint(
-      "GAS STATUS: ${response.statusCode}",
-    );
-
-    debugPrint(
-      "GAS BODY: ${response.body}",
-    );
+    debugPrint("GAS CONTROL STATUS: ${response.statusCode}");
+    debugPrint("GAS CONTROL BODY: ${response.body}");
 
     final data = parseResponse(response);
 
-    if (response.statusCode == 200 &&
-        data is Map<String, dynamic>) {
-
+    if (response.statusCode == 200 && data is Map<String, dynamic>) {
       return data;
     }
 
     if (response.statusCode == 409) {
-
       throw Exception(
-
         data is Map
-            ? data["message"] ??
-            "Manual control is disabled during Critical safety mode."
+            ? data["message"] ?? "Manual control is disabled during Critical safety mode."
             : "Manual control is disabled during Critical safety mode.",
       );
     }
 
     throw Exception(
-
       data is Map
-          ? data["message"] ??
-          "Failed to control gas"
+          ? data["message"] ?? "Failed to control gas"
           : "Failed to control gas",
     );
   }
 
-  /// ================= Activity Log =================
-
+  /// ================= ACTIVITY LOG (Authorized) =================
   Future<List<dynamic>> getActivityLog(
       String filter,
       ) async {
     final allowedFilters = [
-
       "Today",
       "Yesterday",
       "Last 7 days",
@@ -592,18 +487,11 @@ class ApiService {
 
     final response = await http.get(
       url,
-      headers: await authHeaders(
-        requireAuth: false,
-      ),
+      headers: await authHeaders(requireAuth: true),
     );
 
-    debugPrint(
-      "ACTIVITY STATUS: ${response.statusCode}",
-    );
-
-    debugPrint(
-      "ACTIVITY BODY: ${response.body}",
-    );
+    debugPrint("ACTIVITY STATUS: ${response.statusCode}");
+    debugPrint("ACTIVITY BODY: ${response.body}");
 
     final dynamic data = jsonDecode(response.body);
 
@@ -625,24 +513,19 @@ class ApiService {
           : "Failed to load activity log",
     );
   }
-  /// ================= RECIPES =================
 
+  /// ================= RECIPES BROWSE (Public) =================
   Future<List<Map<String, dynamic>>> getRecipes(
       String category,
       String subCategory, {
         String? dish,
       }) async {
-
     final queryParams = {
-
       "category": category,
-
       "subcategory": subCategory,
     };
 
-    if (dish != null &&
-        dish.trim().isNotEmpty) {
-
+    if (dish != null && dish.trim().isNotEmpty) {
       queryParams["dish"] = dish;
     }
 
@@ -657,51 +540,36 @@ class ApiService {
     debugPrint("URL => $url");
 
     final response = await http.get(
-
       url,
-
-      headers: await authHeaders(
-        requireAuth: false,
-      ),
+      headers: await authHeaders(requireAuth: false),
     );
 
-    debugPrint(
-      "RECIPES STATUS: ${response.statusCode}",
-    );
-
-    debugPrint(
-      "RECIPES BODY: ${response.body}",
-    );
+    debugPrint("RECIPES STATUS: ${response.statusCode}");
+    debugPrint("RECIPES BODY: ${response.body}");
 
     final data = parseResponse(response);
 
     if (response.statusCode == 200) {
-
-      final List<dynamic> list =
-          data['data']?['items'] ?? [];
+      final List<dynamic> list = data['data']?['items'] ?? [];
 
       return list
           .map(
-            (e) =>
-        Map<String, dynamic>.from(e),
+            (e) => Map<String, dynamic>.from(e),
       )
           .toList();
     }
 
     throw Exception(
-
-      data['message'] ??
-          "Failed to load recipes",
+      data['message'] ?? "Failed to load recipes",
     );
   }
 
-  /// ================= TRENDING =================
-
+  /// ================= TRENDING RECIPES (Public) =================
   Future<List<dynamic>> getTrendingRecipes() async {
     try {
       final response = await http.get(
         Uri.parse("$baseUrl/api/home/trending"),
-        headers: await authHeaders(requireAuth: true),
+        headers: await authHeaders(requireAuth: false),
       );
 
       if (response.statusCode == 200) {
@@ -716,8 +584,7 @@ class ApiService {
     }
   }
 
-  /// ================= SUGGESTED =================
-
+  /// ================= SUGGESTED RECIPES (Authorized) =================
   Future<List<dynamic>> getSuggestedRecipes() async {
     try {
       final response = await http.get(
@@ -737,13 +604,12 @@ class ApiService {
     }
   }
 
-  /// ================= SEASONAL =================
-
+  /// ================= SEASONAL RECIPES (Public) =================
   Future<List<dynamic>> getSeasonalRecipes() async {
     try {
       final response = await http.get(
         Uri.parse("$baseUrl/api/home/seasonal"),
-        headers: await authHeaders(requireAuth: true),
+        headers: await authHeaders(requireAuth: false),
       );
 
       if (response.statusCode == 200) {
@@ -758,55 +624,67 @@ class ApiService {
     }
   }
 
-  /// ================= CATEGORIES =================
-
-  Future<List<dynamic>> getRecipesByCategory(
+  /// ================= CATEGORY RECIPES (Public) =================
+  Future<List<dynamic>> getRecipesByCategoryAndValue(
       String category,
       String value,
       ) async {
     try {
+      final sanitizedCategory = category
+          .trim()
+          .toLowerCase()
+          .replaceAll(' & ', '-')
+          .replaceAll(' ', '-');
+
+      final encodedCategory = Uri.encodeComponent(sanitizedCategory);
+      final encodedValue = Uri.encodeComponent(value);
+
       final url = Uri.parse(
-        "$baseUrl/api/categories/$category/$value/recipes",
+        "$baseUrl/api/categories/$encodedCategory/$encodedValue/recipes",
+      ).replace(
+        queryParameters: {
+          "page": "1",
+          "pageSize": "7",
+        },
       );
 
       final response = await http.get(
         url,
-        headers: await authHeaders(
-          requireAuth: true,
-        ),
+        headers: await authHeaders(requireAuth: false),
       );
 
-      debugPrint(
-        "CATEGORY RECIPES STATUS: ${response.statusCode}",
-      );
+      debugPrint("CATEGORY RECIPES URL => $url");
+      debugPrint("STATUS: ${response.statusCode}");
+      debugPrint("BODY: ${response.body}");
 
-      debugPrint(
-        "CATEGORY RECIPES BODY: ${response.body}",
-      );
+      final data = parseResponse(response);
 
-      if (response.statusCode == 200) {
-        return jsonDecode(response.body);
+      if (response.statusCode == 200 && data != null) {
+        final raw = data["data"];
+
+        if (raw is List) {
+          return raw;
+        }
+
+        if (raw is Map && raw["items"] is List) {
+          return List<dynamic>.from(raw["items"]);
+        }
       }
 
       return [];
     } catch (e) {
-      debugPrint(
-        "CATEGORY RECIPES ERROR: $e",
-      );
+      debugPrint("GET CATEGORY RECIPES ERROR: $e");
       return [];
     }
   }
 
-
-  /// ================= SAVED RECIPES =================
-
+  /// ================= GET SAVED RECIPES (Authorized) =================
   Future<List<Map<String, dynamic>>> getSavedRecipes({
     String? difficulty,
     String? mealType,
     bool? isVegetarian,
   }) async {
     try {
-
       final queryParams = <String, String>{};
 
       if (difficulty != null) {
@@ -818,121 +696,107 @@ class ApiService {
       }
 
       if (isVegetarian != null) {
-        queryParams["isVegetarian"] =
-            isVegetarian.toString();
+        queryParams["isVegetarian"] = isVegetarian.toString();
       }
 
       final url = Uri.parse(
         "$baseUrl/api/favorites",
       ).replace(
-        queryParameters: queryParams,
+        queryParameters: queryParams.isEmpty ? null : queryParams,
       );
 
       debugPrint("FAVORITES URL => $url");
 
       final response = await http.get(
         url,
-        headers: await authHeaders(
-          requireAuth: true,
-        ),
+        headers: await authHeaders(requireAuth: true),
       );
 
-      debugPrint(
-        "GET SAVED STATUS: ${response.statusCode}",
-      );
+      debugPrint("GET SAVED STATUS: ${response.statusCode}");
+      debugPrint("GET SAVED BODY: ${response.body}");
 
-      debugPrint(
-        "GET SAVED BODY: ${response.body}",
-      );
-
-      if (response.statusCode == 404 ||
-          response.body.trim().isEmpty) {
+      if (response.statusCode == 404 || response.body.trim().isEmpty) {
         return [];
       }
 
       final data = parseResponse(response);
 
-      if (response.statusCode == 200) {
+      if (response.statusCode == 200 && data != null) {
         final raw = data["data"];
 
-        if (raw is Map &&
-            raw["items"] is List) {
-          return List<Map<String, dynamic>>.from(
-            raw["items"],
-          );
+        if (raw is Map && raw["items"] is List) {
+          return (raw["items"] as List)
+              .map(
+                (e) => Map<String, dynamic>.from(e),
+          )
+              .toList();
         }
-
-        return [];
       }
 
-      throw Exception(
-        data["message"] ??
-            "Failed to load saved recipes",
-      );
+      return [];
     } catch (e) {
-      debugPrint(
-        "GET SAVED ERROR: $e",
-      );
-
+      debugPrint("GET SAVED ERROR: $e");
       return [];
     }
   }
 
-  /// ================= ADD TO SAVED =================
-
-  Future<void> saveRecipe(String recipeId) async {
-    final url = Uri.parse("$baseUrl/api/favorites");
-
-    final headers =
-    await authHeaders(requireAuth: true);
-
-    headers["Content-Type"] =
-    "application/json";
-
-    final response = await http.post(
-      url,
-      headers: headers,
-      body: jsonEncode({
-        "recipeId": int.parse(recipeId),
-      }),
-    );
-
-    debugPrint("SAVE STATUS: ${response.statusCode}");
-    debugPrint("SAVE BODY: ${response.body}");
-
-    if (response.statusCode != 200 &&
-        response.statusCode != 201) {
-      throw Exception(
-        "Failed to save recipe",
+  /// ================= ADD TO SAVED (Authorized) =================
+  Future<void> saveRecipe(
+      String recipeId,
+      ) async {
+    try {
+      final url = Uri.parse(
+        "$baseUrl/api/favorites",
       );
+
+      final response = await http.post(
+        url,
+        headers: await authHeaders(requireAuth: true),
+        body: jsonEncode(
+          {
+            "recipeId": int.parse(recipeId),
+          },
+        ),
+      );
+
+      debugPrint("SAVE STATUS: ${response.statusCode}");
+      debugPrint("SAVE BODY: ${response.body}");
+
+      if (response.statusCode != 200 && response.statusCode != 201) {
+        throw Exception("Failed to save recipe");
+      }
+    } catch (e) {
+      debugPrint("ADD TO SAVED ERROR: $e");
+      rethrow;
     }
   }
 
-  /// ================= REMOVE SAVED =================
-
+  /// ================= REMOVE SAVED (Authorized) =================
   Future<void> removeSavedRecipe(
       String recipeId,
       ) async {
-    final url =
-    Uri.parse("$baseUrl/api/favorites/$recipeId");
-
-    final response = await http.delete(
-      url,
-      headers:
-      await authHeaders(requireAuth: true),
-    );
-
-    debugPrint("REMOVE STATUS: ${response.statusCode}");
-
-    if (response.statusCode != 200) {
-      throw Exception(
-        "Failed to remove recipe",
+    try {
+      final url = Uri.parse(
+        "$baseUrl/api/favorites/$recipeId",
       );
+
+      final response = await http.delete(
+        url,
+        headers: await authHeaders(requireAuth: true),
+      );
+
+      debugPrint("REMOVE STATUS: ${response.statusCode}");
+
+      if (response.statusCode != 200) {
+        throw Exception("Failed to remove recipe");
+      }
+    } catch (e) {
+      debugPrint("REMOVE SAVED ERROR: $e");
+      rethrow;
     }
   }
 
-  /// ================= CHECK SAVED =================
-
+  /// ================= CHECK SAVED (Authorized) =================
   Future<bool> isRecipeSaved(
       String recipeId,
       ) async {
@@ -943,28 +807,23 @@ class ApiService {
 
       final response = await http.get(
         url,
-        headers:
-        await authHeaders(requireAuth: true),
+        headers: await authHeaders(requireAuth: true),
       );
 
-      final data =
-      parseResponse(response);
+      final data = parseResponse(response);
 
-      if (response.statusCode == 200) {
-        return data["data"] ?? false;
+      if (response.statusCode == 200 && data != null) {
+        return data["data"] == true;
       }
 
       return false;
-    } catch (_) {
+    } catch (e) {
+      debugPrint("CHECK SAVED ERROR: $e");
       return false;
     }
   }
 
-
-
-
-  /// =================== RECIPE DETAILS =================
-
+  /// =================== RECIPE DETAILS (Public) =================
   Future<Map<String, dynamic>> getRecipeDetails(String id) async {
     try {
       final url = Uri.parse("$baseUrl/api/recipes/$id");
@@ -1018,36 +877,26 @@ class ApiService {
     }
   }
 
-
-
-  /// ================= RECIPE STEPS =================
-
+  /// ================= RECIPE STEPS (Public) =================
   Future<List<Map<String, dynamic>>> getRecipeSteps(
       String id,
       ) async {
-
     final url = Uri.parse(
       "$baseUrl/api/recipes/$id/steps",
     );
 
-    final headers = await authHeaders(
-      requireAuth: true,
-    );
-
     final response = await http.get(
       url,
-      headers: headers,
+      headers: await authHeaders(requireAuth: false),
     );
 
     if (response.statusCode == 200) {
-
       final data = jsonDecode(response.body);
 
-      final List list =
-          data["steps"] ??
-              data["data"]?["steps"] ??
-              data["recipe"]?["steps"] ??
-              [];
+      final List list = data["steps"] ??
+          data["data"]?["steps"] ??
+          data["recipe"]?["steps"] ??
+          [];
 
       return list
           .map(
@@ -1061,58 +910,30 @@ class ApiService {
     );
   }
 
-  /// ================= RECIPE INGREDIENTS =================
-
-  Future<List<String>>
-  getRecipeIngredients(String id) async {
-
-    final recipe =
-    await getRecipeDetails(id);
-
-    final List list =
-        recipe['ingredients'] ?? [];
-
+  /// ================= RECIPE INGREDIENTS (Public) =================
+  Future<List<String>> getRecipeIngredients(String id) async {
+    final recipe = await getRecipeDetails(id);
+    final List list = recipe['ingredients'] ?? [];
     return List<String>.from(list);
   }
 
-  /// =============== RECIPES BY INGREDIENTS ===============
-
-  Future<List<Map<String, dynamic>>>
-  getRecipesByIngredients(
+  /// =============== RECIPES BY INGREDIENTS (Authorized) ===============
+  Future<List<Map<String, dynamic>>> getRecipesByIngredients(
       List<String> ingredients,
       ) async {
-
     try {
-
-      /// ================= API URL =================
-
       final url = Uri.parse(
         "$baseUrl/api/recipes/by-ingredients",
       );
 
-      /// ================= HEADERS =================
-
-      final headers =
-      await authHeaders(
-        requireAuth: true,
-      );
-
-      headers["Content-Type"] =
-      "application/json";
-
-      /// ================= REQUEST BODY =================
+      final headers = await authHeaders(requireAuth: true);
+      headers["Content-Type"] = "application/json";
 
       final body = jsonEncode({
-
-        "ingredients":
-        ingredients,
+        "ingredients": ingredients,
       });
 
-      debugPrint(
-        "RECIPES BODY: $body",
-      );
-
-      /// ================= REQUEST =================
+      debugPrint("RECIPES BODY: $body");
 
       final response = await http.post(
         url,
@@ -1120,91 +941,31 @@ class ApiService {
         body: body,
       );
 
-      /// ================= DEBUG =================
+      debugPrint("RECIPES STATUS: ${response.statusCode}");
+      debugPrint("RECIPES RESPONSE: ${response.body}");
 
-      debugPrint(
-        "RECIPES STATUS: ${response.statusCode}",
-      );
-
-      debugPrint(
-        "RECIPES RESPONSE: ${response.body}",
-      );
-
-      /// ================= EMPTY =================
-
-      if (
-
-      response.statusCode == 404 ||
-
-          response.body.isEmpty
-
-      ) {
-
+      if (response.statusCode == 404 || response.body.isEmpty) {
         return [];
       }
 
-      /// ================= PARSE =================
+      final data = parseResponse(response);
 
-      final data =
-      parseResponse(
-        response,
-      );
-
-      /// ================= SUCCESS =================
-
-      if (
-      response.statusCode == 200
-      ) {
-
-        final items =
-        data["data"]?["items"];
+      if (response.statusCode == 200) {
+        final items = data["data"]?["items"];
 
         if (items is List) {
-
           return items
               .map<Map<String, dynamic>>(
-
                 (e) => {
-
-              "id":
-              e["id"]
-                  ?.toString() ??
-
-                  "",
-
-              "title":
-              e["name"] ??
-                  "Recipe",
-
-              "image":
-              e["imageUrl"] ??
-                  "",
-
-              "calories":
-              e["calories"] ??
-                  0,
-
-              "time":
-
-              e["cookingTimeRange"] ??
-
-                  "${e["minutes"] ?? 0} min",
-
-              "isFavorite":
-              e["isFavorite"] ??
-                  false,
-
-              "matchCount":
-              e["matchCount"] ??
-                  0,
-
-              "missingIngredients":
-              e["missingIngredients"] ??
-                  0,
-
-              "confidenceScore":
-              e["confidenceScore"] ??
-                  0,
+              "id": e["id"]?.toString() ?? "",
+              "title": e["name"] ?? "Recipe",
+              "image": e["imageUrl"] ?? "",
+              "calories": e["calories"] ?? 0,
+              "time": e["cookingTimeRange"] ?? "${e["minutes"] ?? 0} min",
+              "isFavorite": e["isFavorite"] ?? false,
+              "matchCount": e["matchCount"] ?? 0,
+              "missingIngredients": e["missingIngredients"] ?? 0,
+              "confidenceScore": e["confidenceScore"] ?? 0,
             },
           )
               .toList();
@@ -1213,43 +974,21 @@ class ApiService {
         return [];
       }
 
-      /// ================= ERROR =================
-
       throw Exception(
-
-        data["message"] ??
-
-            "Failed to load recipes",
+        data["message"] ?? "Failed to load recipes",
       );
-
-    }
-
-
-
-    /// ================= NETWORK =================
-
-    on SocketException {
-
-      throw Exception(
-        "No internet connection",
-      );
-    }
-
-    /// ================= GENERAL ERROR =================
-
-    catch (e) {
-
-      debugPrint(
-        "RECIPES BY INGREDIENTS ERROR: $e",
-      );
-
+    } on SocketException {
+      throw Exception("No internet connection");
+    } catch (e) {
+      debugPrint("RECIPES BY INGREDIENTS ERROR: $e");
       return [];
     }
   }
 
-  /// ================= SEARCH RECIPES =================
-
-  Future<List<dynamic>> searchRecipes(String query) async {
+  /// ================= SEARCH RECIPES (Public) =================
+  Future<List<dynamic>> searchRecipes(
+      String query,
+      ) async {
     try {
       final url = Uri.parse(
         "$baseUrl/api/search",
@@ -1263,11 +1002,7 @@ class ApiService {
 
       final response = await http.get(
         url,
-
-
-        headers: await authHeaders(
-          requireAuth: true,
-        ),
+        headers: await authHeaders(requireAuth: false),
       );
 
       debugPrint("SEARCH URL: $url");
@@ -1276,62 +1011,45 @@ class ApiService {
 
       final data = parseResponse(response);
 
-      if (response.statusCode == 200) {
+      if (response.statusCode == 200 && data != null) {
         final raw = data["data"];
 
         if (raw is Map && raw["items"] is List) {
           return List<dynamic>.from(raw["items"]);
         }
-
-        return [];
       }
 
-      throw Exception(
-        data["message"] ?? "Failed to search recipes",
-      );
+      return [];
     } catch (e, stack) {
       debugPrint("SEARCH ERROR: $e");
       debugPrint("STACK: $stack");
-
       return [];
     }
   }
 
-  /// ================= RECENT SEARCHES =================
-
+  /// ================= RECENT SEARCHES (Authorized) =================
   Future<List<String>> getRecentSearches() async {
     try {
-      final url =
-      Uri.parse("$baseUrl/api/search/recent");
+      final url = Uri.parse(
+        "$baseUrl/api/search/recent",
+      );
 
-      final response = await http.post(
+      final response = await http.get(
         url,
-        headers: await authHeaders(
-          requireAuth: true,
-        ),
+        headers: await authHeaders(requireAuth: true),
       );
 
-      debugPrint(
-        "RECENT SEARCHES STATUS: ${response.statusCode}",
-      );
+      debugPrint("RECENT SEARCHES STATUS: ${response.statusCode}");
+      debugPrint("RECENT SEARCHES BODY: ${response.body}");
 
-      debugPrint(
-        "RECENT SEARCHES BODY: ${response.body}",
-      );
-
-      if (
-      response.statusCode == 404 ||
-          response.body.trim().isEmpty
-      ) {
+      if (response.statusCode == 404 || response.body.trim().isEmpty) {
         return [];
       }
 
-      final data =
-      parseResponse(response);
+      final data = parseResponse(response);
 
-      if (response.statusCode == 200) {
-        final raw =
-        data["data"];
+      if (response.statusCode == 200 && data != null) {
+        final raw = data["data"];
 
         if (raw is List) {
           return raw
@@ -1340,225 +1058,129 @@ class ApiService {
           )
               .toList();
         }
-
-        return [];
       }
 
-      throw Exception(
-        data["message"]
-            ??
-            "Failed to load recent searches",
-      );
-
+      return [];
     } catch (e, stack) {
-      debugPrint(
-        "GET RECENT SEARCHES ERROR: $e",
-      );
-
-      debugPrint(
-        "STACK: $stack",
-      );
-
+      debugPrint("GET RECENT SEARCHES ERROR: $e");
+      debugPrint("STACK: $stack");
       return [];
     }
   }
 
-  /// ================= SAVE SEARCH =================
-
-
+  /// ================= SAVE SEARCH (Authorized) =================
   Future<void> saveRecentSearch(
-      Map<String, dynamic> recipe,
+      String value,
       ) async {
-    return;
+    try {
+      if (value.trim().isEmpty) {
+        return;
+      }
+
+      final url = Uri.parse(
+        "$baseUrl/api/search/recent",
+      );
+
+      final response = await http.post(
+        url,
+        headers: await authHeaders(requireAuth: true),
+        body: jsonEncode({
+          "value": value.trim(),
+        }),
+      );
+
+      debugPrint("SAVE SEARCH STATUS: ${response.statusCode}");
+      debugPrint("SAVE SEARCH BODY: ${response.body}");
+
+      if (response.statusCode != 200 && response.statusCode != 201) {
+        throw Exception("Failed to save recent search");
+      }
+    } catch (e, stack) {
+      debugPrint("SAVE SEARCH ERROR: $e");
+      debugPrint("STACK: $stack");
+    }
   }
 
-
-  /// =============== RECENT INGREDIENTS ===============
-
-  Future<List<dynamic>> getRecentIngredients() async {
+  /// ================= GET RECENT INGREDIENTS (Authorized) =================
+  Future<List<String>> getRecentIngredients() async {
     try {
-      final url =
-      Uri.parse(
+      final url = Uri.parse(
         "$baseUrl/api/ingredients/recent",
       );
 
-      final response =
-      await http.get(
+      final response = await http.get(
         url,
-        headers:
-        await authHeaders(
-          requireAuth: true,
-        ),
+        headers: await authHeaders(requireAuth: true),
       );
 
-      debugPrint(
-        "RECENT INGREDIENTS STATUS: ${response.statusCode}",
-      );
+      debugPrint("RECENT INGREDIENTS STATUS: ${response.statusCode}");
 
-      debugPrint(
-        "RECENT INGREDIENTS BODY: ${response.body}",
-      );
-
-      if (
-      response.statusCode == 404 ||
-          response.body.trim().isEmpty
-      ) {
+      if (response.statusCode != 200 || response.body.trim().isEmpty) {
         return [];
       }
 
-      final data =
-      parseResponse(response);
+      final data = parseResponse(response);
 
-      if (response.statusCode == 200) {
-        final raw =
-        data["data"];
-
-        if (raw is List) {
-          return List<dynamic>.from(raw);
-        }
-
-        if (
-        raw is Map &&
-            raw["items"] is List
-        ) {
-          return List<dynamic>.from(
-            raw["items"],
-          );
-        }
-
-        return [];
-      }
-
-      throw Exception(
-        data["message"]
-            ??
-            "Failed to load recent ingredients",
-      );
-
-    } catch (e, stack) {
-      debugPrint(
-        "GET RECENT INGREDIENTS ERROR: $e",
-      );
-
-      debugPrint(
-        "STACK: $stack",
-      );
-
+      return List<String>.from(data["data"] ?? []);
+    } catch (e) {
+      debugPrint("GET RECENT INGREDIENTS ERROR: $e");
       return [];
     }
   }
 
+  /// ================= SAVE RECENT INGREDIENT (Authorized) =================
   Future<void> saveRecentIngredient(
       Map<String, dynamic> ingredient,
       ) async {
     try {
-      final url =
-      Uri.parse(
+      final url = Uri.parse(
         "$baseUrl/api/ingredients/recent",
       );
 
-      final headers =
-      await authHeaders(
-        requireAuth: true,
-      );
-
-      headers["Content-Type"] =
-      "application/json";
-
-      final body = {
-        "id":
-        ingredient["id"]
-            ??
-            "",
-
-        "name":
-        ingredient["name"]
-            ??
-            "",
-
-        "imageUrl":
-        ingredient["imageUrl"]
-            ??
-            "",
-      };
-
-      final response =
-      await http.post(
+      final response = await http.post(
         url,
-        headers: headers,
-        body:
-        jsonEncode(body),
+        headers: await authHeaders(requireAuth: true),
+        body: jsonEncode(ingredient),
       );
 
-      debugPrint(
-        "SAVE INGREDIENT STATUS: ${response.statusCode}",
-      );
+      debugPrint("SAVE INGREDIENT STATUS: ${response.statusCode}");
 
-      debugPrint(
-        "SAVE INGREDIENT BODY: ${response.body}",
-      );
-
-      if (
-      response.statusCode == 200 ||
-          response.statusCode == 201
-      ) {
-        return;
+      if (response.statusCode != 200 && response.statusCode != 201) {
+        throw Exception("API ERROR: ${response.statusCode}");
       }
-
-      throw Exception(
-        "API ERROR: ${response.statusCode}",
-      );
-
-    } catch (e, stack) {
-      debugPrint(
-        "SAVE RECENT INGREDIENT ERROR: $e",
-      );
-
-      debugPrint(
-        "STACK: $stack",
-      );
-
+    } catch (e) {
+      debugPrint("SAVE RECENT INGREDIENT ERROR: $e");
       rethrow;
     }
   }
 
-  /// =============== REMOVE RECENT INGREDIENTS ===============
-
+  /// ================= DELETE RECENT INGREDIENT (Authorized) =================
   Future<void> removeRecentIngredient(
-      String ingredientId,
+      String ingredientName,
       ) async {
-    final url = Uri.parse(
-      "$baseUrl/api/ingredients/delete-recent/$ingredientId",
-    );
-
-    debugPrint(
-      "DELETE RECENT INGREDIENT URL: $url",
-    );
-
-    final response = await http.delete(
-      url,
-      headers: await authHeaders(
-        requireAuth: true,
-      ),
-    );
-
-    debugPrint(
-      "DELETE RECENT INGREDIENT STATUS: ${response.statusCode}",
-    );
-
-    debugPrint(
-      "DELETE RECENT INGREDIENT BODY: ${response.body}",
-    );
-
-    if (response.statusCode != 200 &&
-        response.statusCode != 204) {
-      throw Exception(
-        "Failed to delete recent ingredient",
+    try {
+      final url = Uri.parse(
+        "$baseUrl/api/ingredients/recent/by-name/${Uri.encodeComponent(ingredientName)}",
       );
+
+      final response = await http.delete(
+        url,
+        headers: await authHeaders(requireAuth: true),
+      );
+
+      debugPrint("DELETE STATUS: ${response.statusCode}");
+      debugPrint("DELETE BODY: ${response.body}");
+
+      if (response.statusCode != 200 && response.statusCode != 204) {
+        throw Exception("Failed to delete ingredient");
+      }
+    } catch (e) {
+      debugPrint("DELETE INGREDIENT ERROR: $e");
+      rethrow;
     }
   }
-  /// ================= FILTERED SEARCH =================
 
+  /// ================= FILTERED SEARCH (Public) =================
   Future<List<dynamic>> searchWithFilters({
     String? query,
     String? skill,
@@ -1623,170 +1245,107 @@ class ApiService {
     );
   }
 
-  /// ================= FILTER RECIPES BY DIET & ALLERGEN =================
-
+  /// ================= DIET FILTER (Authorized) =================
   Future<List<dynamic>> filterRecipes({
-
-    String? diet,
-
+    required String diet,
     String? allergen,
-
   }) async {
+    try {
+      final queryParams = <String, String>{
+        "diet": diet.trim(),
+      };
 
-    final url = Uri.parse(
-      "$baseUrl/api/recipes/diet-allergen-filter",
-    ).replace(
+      if (allergen != null && allergen.trim().isNotEmpty) {
+        queryParams["allergen"] = allergen.trim();
+      }
 
-      queryParameters: {
-
-        if (diet != null && diet.isNotEmpty)
-          "diet": diet,
-
-        if (allergen != null && allergen.isNotEmpty)
-          "allergen": allergen,
-
-      },
-
-    );
-
-    final response = await http.get(
-
-      url,
-
-      headers: await authHeaders(),
-
-    );
-
-    debugPrint(
-      "FILTER STATUS: ${response.statusCode}",
-    );
-
-    debugPrint(
-      "FILTER BODY: ${response.body}",
-    );
-
-    final data = parseResponse(response);
-
-    if (response.statusCode != 200) {
-
-      throw Exception(
-
-        data["message"] ??
-            "Failed to load recipes",
-
+      final url = Uri.parse(
+        "$baseUrl/api/recipes/diet-allergen-filter",
+      ).replace(
+        queryParameters: queryParams,
       );
 
+      final response = await http.get(
+        url,
+        headers: await authHeaders(requireAuth: true),
+      );
+
+      debugPrint("DIET FILTER URL => $url");
+      debugPrint("STATUS: ${response.statusCode}");
+      debugPrint("BODY: ${response.body}");
+
+      final data = parseResponse(response);
+
+      if (response.statusCode == 200 && data != null) {
+        final raw = data["data"];
+
+        if (raw is List) {
+          return raw;
+        }
+
+        if (raw is Map && raw["items"] is List) {
+          return List<dynamic>.from(raw["items"]);
+        }
+      }
+
+      return [];
+    } catch (e) {
+      debugPrint("FILTER RECIPES ERROR: $e");
+      return [];
     }
-
-    return data["data"] ?? [];
-
   }
-  /// ================= CHATBOT =================
+
+  /// ================= CHATBOT (Authorized) =================
   Future<String> sendMessage(
       String message,
       ) async {
+    final token = await StorageService.getToken();
 
-    final token =
-    await StorageService.getToken();
-
-    /// TOKEN CHECK
-    if (token == null ||
-        token.isEmpty) {
-
-      throw Exception(
-        "User not authenticated",
-      );
+    if (token == null || token.isEmpty) {
+      throw Exception("User not authenticated");
     }
 
     final response = await http.post(
-
-      Uri.parse(
-        "$baseUrl/api/chatbot/chat",
-      ),
-
+      Uri.parse("$baseUrl/api/chatbot/chat"),
       headers: {
-
-        "Content-Type":
-        "application/json",
-
-        "Authorization":
-        "Bearer $token",
+        "Content-Type": "application/json",
+        "Authorization": "Bearer $token",
       },
-
       body: jsonEncode({
-
-        "message":
-        message.trim(),
+        "message": message.trim(),
       }),
-
     ).timeout(
-
-      const Duration(
-        seconds: 30,
-      ),
+      const Duration(seconds: 30),
     );
 
-    debugPrint(
-      "CHAT STATUS: ${response.statusCode}",
-    );
+    debugPrint("CHAT STATUS: ${response.statusCode}");
+    debugPrint("CHAT BODY: ${response.body}");
 
-    debugPrint(
-      "CHAT BODY: ${response.body}",
-    );
-
-    /// EMPTY BODY
     if (response.body.isEmpty) {
-
-      throw Exception(
-        "Empty server response",
-      );
+      throw Exception("Empty server response");
     }
 
     Map<String, dynamic> data = {};
 
-    /// SAFE JSON PARSE
     try {
-
-      data = jsonDecode(
-        response.body,
-      );
-
+      data = jsonDecode(response.body);
     } catch (e) {
-
-      debugPrint(
-        "CHAT JSON ERROR: $e",
-      );
-
-      throw Exception(
-        "Invalid server response",
-      );
+      debugPrint("CHAT JSON ERROR: $e");
+      throw Exception("Invalid server response");
     }
 
-    /// SUCCESS
-    if (response.statusCode == 200 ||
-        response.statusCode == 201) {
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      final botReply = data["data"]?["reply"];
 
-      final botReply =
-      data["data"]?["reply"];
-
-      if (botReply != null &&
-          botReply
-              .toString()
-              .trim()
-              .isNotEmpty) {
-
+      if (botReply != null && botReply.toString().trim().isNotEmpty) {
         return botReply.toString();
       }
 
       return "No response from AI";
     }
 
-    /// ERRORS
     throw Exception(
-
-      data["message"] ??
-          data["error"] ??
-          "Something went wrong",
+      data["message"] ?? data["error"] ?? "Something went wrong",
     );
   }
 }

@@ -5,12 +5,12 @@ class SoupsStewsScreen extends StatelessWidget {
   const SoupsStewsScreen({super.key});
 
   static const Map<String, String> options = {
-    "Chicken Soup": "chicken_soup",
-    "Noodle Soup": "noodle_soup",
-    "Tomato Soup": "tomato_soup",
-    "Vegetable Soup": "vegetable_soup",
+    "Soups & Stews": "soups-stews",
     "Chili": "chili",
-    "Stew": "stew",
+    "Chowders": "chowders",
+    "Bisques & Cream Soups": "bisques-cream-soups",
+    "Clear Soups": "clear-soups",
+    "Stews": "stews",
   };
 
   @override
@@ -71,7 +71,7 @@ class SoupsStewsScreen extends StatelessWidget {
                   context,
                   MaterialPageRoute(
                     builder: (_) => RecipeListScreen(
-                      category: "soups_stews",
+                      category: "Soups & Stews",
                       value: value,
                     ),
                   ),

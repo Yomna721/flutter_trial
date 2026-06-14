@@ -4,46 +4,16 @@ import 'recipe_list_screen.dart';
 class RecipeTimeScreen extends StatelessWidget {
   const RecipeTimeScreen({super.key});
 
-  List<String> _getOptions() {
-    return [
-      "5-10 min",
-      "10-20 min",
-      "20-30 min",
-      "30-45 min",
-      "45-60 min",
-      "> 1 hr",
-    ];
-  }
-
-  String _mapTimeToValue(String option) {
-    switch (option) {
-      case "5-10 min":
-        return "5-10 min";
-
-      case "10-20 min":
-        return "10-20 min";
-
-      case "20-30 min":
-        return "20-30 min";
-
-      case "30-45 min":
-        return "30-45 min";
-
-      case "45-60 min":
-        return "45-60 min";
-
-      case "> 1 hr":
-        return "> 1 hr";
-
-      default:
-        return option.toLowerCase().replaceAll(" ", "_");
-    }
-  }
+  static const Map<String, String> options = {
+    "15 Minutes Or Less": "15-minutes-or-less",
+    "30 Minutes Or Less": "30-minutes-or-less",
+    "60 Minutes Or Less": "60-minutes-or-less",
+    "4 Hours Or Less": "4-hours-or-less",
+    "1 Day Or More": "1-day-or-more",
+  };
 
   @override
   Widget build(BuildContext context) {
-    final options = _getOptions();
-
     return Scaffold(
       backgroundColor: const Color(0xffF5F5F5),
 
@@ -64,7 +34,8 @@ class RecipeTimeScreen extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         itemCount: options.length,
         itemBuilder: (context, index) {
-          final option = options[index];
+          final title = options.keys.elementAt(index);
+          final value = options.values.elementAt(index);
 
           return Container(
             margin: const EdgeInsets.only(bottom: 12),
@@ -81,7 +52,7 @@ class RecipeTimeScreen extends StatelessWidget {
             ),
             child: ListTile(
               title: Text(
-                option,
+                title,
                 style: const TextStyle(
                   color: Colors.black,
                   fontWeight: FontWeight.w500,
@@ -93,14 +64,12 @@ class RecipeTimeScreen extends StatelessWidget {
                 color: Colors.black,
               ),
               onTap: () {
-                final timeValue = _mapTimeToValue(option);
-
                 Navigator.push(
                   context,
                   MaterialPageRoute(
                     builder: (_) => RecipeListScreen(
-                      category: "time",
-                      value: timeValue,
+                      category: "Recipe Time",
+                      value: value,
                     ),
                   ),
                 );
